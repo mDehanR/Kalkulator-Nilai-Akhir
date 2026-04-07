@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Nilai Akhir</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── THEME VARIABLES ── */
+:root {
+  --bg:        #0d1b2a;
+  --bg2:       #132032;
+  --bg3:       #1a2c42;
+  --bg4:       #233a52;
+  --gold:      #e8b84b;
+  --gold2:     #f5d07a;
+  --gold3:     #c49a2a;
+  --text:      #f0ece0;
+  --text2:     #d9d3c0;
+  --text3:     #b8b09a;
+  --border:    rgba(255,255,255,0.08);
+  --border2:   rgba(255,255,255,0.14);
+  --green:     #3ecf8e;
+  --red:       #e05c5c;
+  --blue:      #5b9bd5;
+  --radius:    16px;
+  --rsm:       8px;
+  --grid-line: rgba(232,184,75,0.06);
+  --input-bg:  rgba(255,255,255,0.06);
+  --input-bd:  rgba(255,255,255,0.1);
+  --overlay:   rgba(0,0,0,0.55);
+}
+[data-theme="light"] {
+  --bg:        #f5f3ee;
+  --bg2:       #ece8e0;
+  --bg3:       #ffffff;
+  --bg4:       #e0dbd0;
+  --text:      #1a2032;
+  --text2:     #3a3a4a;
+  --text3:     #7a7a8a;
+  --border:    rgba(0,0,0,0.08);
+  --border2:   rgba(0,0,0,0.14);
+  --grid-line: rgba(180,150,60,0.08);
+  --input-bg:  rgba(0,0,0,0.04);
+  --input-bd:  rgba(0,0,0,0.12);
+  --overlay:   rgba(0,0,0,0.35);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+  transition: background-image 0.3s;
+}
+.math-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.math-sym {
+  position: absolute;
+  font-family: 'Playfair Display', serif;
+  color: rgba(232,184,75,0.07);
+  user-select: none;
+  animation: floatSym 20s linear infinite;
+}
+[data-theme="light"] .math-sym { color: rgba(180,130,20,0.09); }
+@keyframes floatSym {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; } 90% { opacity: 1; }
+  100% { transform: translateY(-100vh) rotate(25deg); opacity: 0; }
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+  transition: background 0.3s, border-color 0.3s;
+}
+.topbar-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+.topbar-brand span { color: var(--text); font-weight: 400; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.user-pill {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 5px 12px 5px 6px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.user-pill.show { display: flex; }
+.user-avatar {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(232,184,75,0.2);
+  border: 1px solid var(--gold3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500; color: var(--gold);
+}
+.btn-settings {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, border-color 0.2s;
+  color: var(--text3);
+}
+.btn-settings:hover { background: var(--bg4); border-color: var(--gold3); color: var(--gold); }
+.btn-settings svg { width: 16px; height: 16px; }
+
+/* ── SETTINGS DRAWER ── */
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--overlay);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.drawer-overlay.open { opacity: 1; pointer-events: all; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 201;
+  width: 300px;
+  background: var(--bg2);
+  border-left: 1px solid var(--border2);
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  display: flex; flex-direction: column;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.drawer-title {
+  font-size: 15px; font-weight: 500; color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+}
+.drawer-title svg { width: 16px; height: 16px; color: var(--gold); }
+.btn-close-drawer {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: transparent; border: 1px solid var(--border2);
+  cursor: pointer; color: var(--text3);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s; font-size: 15px; line-height: 1;
+}
+.btn-close-drawer:hover { background: var(--bg4); color: var(--text); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 8px 0; }
+.drawer-section-title {
+  font-size: 10px; font-family: 'DM Mono', monospace;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text3); padding: 12px 20px 6px;
+}
+.drawer-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px; cursor: pointer;
+  transition: background 0.15s;
+  border: none; background: transparent; width: 100%;
+  text-align: left; color: var(--text);
+}
+.drawer-item:hover { background: var(--bg3); }
+.drawer-item-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.drawer-item-icon.gold { background: rgba(232,184,75,0.15); }
+.drawer-item-icon.blue { background: rgba(91,155,213,0.15); }
+.drawer-item-icon.green { background: rgba(62,207,142,0.15); }
+.drawer-item-icon.red { background: rgba(224,92,92,0.15); }
+.drawer-item-text { flex: 1; }
+.drawer-item-text strong { display: block; font-size: 14px; font-weight: 500; color: var(--text); }
+.drawer-item-text span { display: block; font-size: 12px; color: var(--text3); margin-top: 1px; }
+.drawer-item-arrow { color: var(--text3); font-size: 13px; }
+.drawer-divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+/* Theme toggle */
+.theme-toggle {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 20px; cursor: pointer;
+  transition: background 0.15s;
+}
+.theme-toggle:hover { background: var(--bg3); }
+.toggle-switch {
+  width: 40px; height: 22px; border-radius: 100px;
+  background: var(--bg4); border: 1px solid var(--border2);
+  position: relative; cursor: pointer;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+.toggle-switch.on { background: var(--gold3); }
+.toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text3);
+  transition: transform 0.3s, background 0.3s;
+}
+.toggle-switch.on .toggle-knob { transform: translateX(18px); background: white; }
+
+/* ── MODALS ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: var(--overlay);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  width: 100%; max-width: 400px;
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.25s;
+  overflow: hidden;
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h2 { font-size: 16px; font-weight: 500; color: var(--text); }
+.modal-body { padding: 20px; }
+.modal-footer { padding: 0 20px 20px; }
+
+/* ── LOGIN PAGE ── */
+#loginPage {
+  position: fixed; inset: 0; z-index: 400;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem;
+}
+#loginPage.hidden { display: none; }
+.login-card {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  width: 100%; max-width: 380px;
+  padding: 2rem;
+  animation: fadeUp 0.5s ease;
+}
+.login-logo { text-align: center; margin-bottom: 1.5rem; }
+.login-logo .icon-wrap {
+  width: 56px; height: 56px; border-radius: 16px;
+  background: rgba(232,184,75,0.15);
+  border: 1px solid rgba(232,184,75,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; margin: 0 auto 12px;
+}
+.login-logo h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 700; color: var(--text);
+}
+.login-logo p { font-size: 13px; color: var(--text3); margin-top: 4px; }
+.login-field { margin-bottom: 14px; }
+.login-field label { display: block; font-size: 12px; color: var(--text3); margin-bottom: 6px; font-family: 'DM Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.login-input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--input-bd);
+  border-radius: var(--rsm);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.login-input:focus { border-color: var(--gold); background: rgba(232,184,75,0.05); }
+.login-hint {
+  background: rgba(232,184,75,0.08);
+  border: 1px solid rgba(232,184,75,0.2);
+  border-radius: var(--rsm);
+  padding: 10px 14px; margin-bottom: 16px;
+  font-size: 12px; color: var(--gold3);
+  font-family: 'DM Mono', monospace;
+}
+.btn-login {
+  width: 100%; padding: 12px;
+  background: var(--gold); color: var(--bg);
+  border: none; border-radius: var(--rsm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 500;
+  cursor: pointer; transition: background 0.2s, transform 0.15s;
+}
+.btn-login:hover { background: var(--gold2); }
+.btn-login:active { transform: scale(0.98); }
+.login-error {
+  background: rgba(224,92,92,0.1); border: 1px solid rgba(224,92,92,0.3);
+  border-radius: var(--rsm); padding: 8px 12px;
+  font-size: 13px; color: var(--red);
+  margin-bottom: 12px; display: none;
+}
+.login-error.show { display: block; }
+.skip-link {
+  display: block; text-align: center; margin-top: 14px;
+  font-size: 13px; color: var(--text3); cursor: pointer;
+  text-decoration: underline; background: none; border: none; width: 100%;
+}
+.skip-link:hover { color: var(--text2); }
+
+/* ── MAIN PAGE ── */
+.page {
+  position: relative; z-index: 1;
+  max-width: 720px; margin: 0 auto;
+  padding: 5rem 1.5rem 4rem;
+}
+header { text-align: center; margin-bottom: 3rem; }
+.badge {
+  display: inline-block;
+  background: rgba(232,184,75,0.15);
+  border: 1px solid rgba(232,184,75,0.35);
+  color: var(--gold);
+  font-size: 11px; font-family: 'DM Mono', monospace;
+  letter-spacing: 0.12em; padding: 5px 14px;
+  border-radius: 100px; margin-bottom: 1.25rem;
+  animation: fadeDown 0.6s ease both;
+}
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700;
+  color: var(--text); line-height: 1.15; margin-bottom: 0.6rem;
+  animation: fadeDown 0.6s 0.1s ease both;
+}
+header h1 span { color: var(--gold); }
+header p { font-size: 15px; color: var(--text3); font-weight: 300; animation: fadeDown 0.6s 0.2s ease both; }
+.formula-strip {
+  background: var(--bg3); border: 1px solid rgba(232,184,75,0.2);
+  border-radius: var(--rsm); padding: 12px 20px; margin-bottom: 2rem;
+  text-align: center; font-family: 'DM Mono', monospace;
+  font-size: 13px; color: var(--gold2); letter-spacing: 0.04em;
+  animation: fadeDown 0.6s 0.3s ease both;
+  transition: background 0.3s;
+}
+.formula-strip span { color: var(--text3); font-size: 11px; display: block; margin-top: 3px; font-family: 'DM Sans', sans-serif; letter-spacing: 0; }
+.section-label { font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; color: var(--gold3); text-transform: uppercase; margin-bottom: 10px; }
+.input-section { margin-bottom: 1.75rem; animation: fadeUp 0.5s 0.35s ease both; }
+.nilai-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.nilai-card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 16px;
+  transition: border-color 0.2s, background 0.3s; position: relative; overflow: hidden;
+}
+.nilai-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform 0.3s;
+}
+.nilai-card:focus-within::before { transform: scaleX(1); }
+.nilai-card:focus-within { border-color: rgba(232,184,75,0.4); }
+.nilai-card .icon { font-size: 22px; margin-bottom: 8px; display: block; }
+.nilai-card label { display: block; font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 10px; }
+.nilai-card input[type="number"] {
+  width: 100%; background: var(--input-bg); border: 1px solid var(--input-bd);
+  border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace;
+  font-size: 22px; font-weight: 500; padding: 8px 10px; outline: none;
+  transition: border-color 0.2s, background 0.2s; -moz-appearance: textfield;
+}
+.nilai-card input[type="number"]::-webkit-inner-spin-button,
+.nilai-card input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+.nilai-card input[type="number"]:focus { border-color: var(--gold); background: rgba(232,184,75,0.07); }
+.nilai-card .hint { font-size: 10px; color: var(--text3); margin-top: 5px; }
+.bobot-section {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px; margin-bottom: 1.75rem;
+  animation: fadeUp 0.5s 0.45s ease both; transition: background 0.3s;
+}
+.bobot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.bobot-header .section-label { margin-bottom: 0; }
+.bobot-total-pill { font-family: 'DM Mono', monospace; font-size: 12px; padding: 3px 12px; border-radius: 100px; border: 1px solid; transition: all 0.25s; }
+.bobot-total-pill.ok { background: rgba(62,207,142,0.12); border-color: rgba(62,207,142,0.4); color: var(--green); }
+.bobot-total-pill.err { background: rgba(224,92,92,0.12); border-color: rgba(224,92,92,0.4); color: var(--red); }
+.bobot-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.bobot-item label { display: block; font-size: 11px; color: var(--text3); margin-bottom: 5px; }
+.bobot-bar-wrap { position: relative; }
+.bobot-input {
+  width: 100%; background: var(--input-bg); border: 1px solid var(--input-bd);
+  border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace;
+  font-size: 16px; padding: 7px 28px 7px 10px; outline: none;
+  transition: border-color 0.2s; -moz-appearance: textfield;
+}
+.bobot-input::-webkit-inner-spin-button, .bobot-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.bobot-input:focus { border-color: var(--gold); }
+.bobot-unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text3); pointer-events: none; }
+.bobot-bars { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+.bobot-bar-track { height: 4px; background: var(--border); border-radius: 100px; overflow: hidden; }
+.bobot-bar-fill { height: 100%; border-radius: 100px; transition: width 0.4s; }
+#bar-tugas { background: #e8b84b; } #bar-uts { background: #5b9bd5; } #bar-uas { background: #3ecf8e; }
+.btn-wrap { animation: fadeUp 0.5s 0.55s ease both; margin-bottom: 1.75rem; }
+.btn-hitung {
+  width: 100%; padding: 15px; background: var(--gold); color: var(--bg);
+  border: none; border-radius: var(--radius); font-family: 'DM Sans', sans-serif;
+  font-size: 16px; font-weight: 500; cursor: pointer; letter-spacing: 0.02em;
+  transition: background 0.2s, transform 0.15s;
+}
+.btn-hitung:hover { background: var(--gold2); }
+.btn-hitung:active { transform: scale(0.985); }
+.btn-inner { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.error-box {
+  background: rgba(224,92,92,0.1); border: 1px solid rgba(224,92,92,0.35);
+  border-radius: var(--rsm); padding: 10px 16px; font-size: 13px; color: #f08080;
+  margin-bottom: 1.25rem; display: none;
+}
+.error-box.show { display: flex; align-items: center; gap: 8px; }
+.result-card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; display: none;
+  transition: background 0.3s;
+}
+.result-card.show { display: block; animation: resultReveal 0.5s ease; }
+@keyframes resultReveal { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+.result-hero {
+  padding: 2rem; display: flex; align-items: center; gap: 1.5rem;
+  border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.result-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at top right, rgba(232,184,75,0.08), transparent 60%);
+  pointer-events: none;
+}
+.grade-circle {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 700;
+  flex-shrink: 0; border: 2px solid; transition: all 0.4s;
+}
+.result-hero-info .label-sm { font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+.nilai-besar { font-family: 'Playfair Display', serif; font-size: 52px; font-weight: 700; line-height: 1; margin-bottom: 4px; transition: color 0.4s; }
+.predikat { font-size: 14px; color: var(--text3); font-weight: 300; }
+.breakdown { padding: 1.25rem 2rem; border-bottom: 1px solid var(--border); }
+.breakdown .section-label { margin-bottom: 12px; }
+.br-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+.br-row:last-child { border-bottom: none; }
+.br-left { display: flex; align-items: center; gap: 8px; }
+.br-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.br-label { color: var(--text3); }
+.br-formula { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text2); }
+.br-val { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); }
+.grade-table-wrap { padding: 1.25rem 2rem 1.5rem; }
+.grade-table-wrap .section-label { margin-bottom: 12px; }
+.grade-rows { display: flex; flex-direction: column; gap: 6px; }
+.grade-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--rsm); border: 1px solid transparent; transition: all 0.3s; font-size: 13px; }
+.grade-row.active { border-color: rgba(232,184,75,0.3); background: rgba(232,184,75,0.08); }
+.grade-letter { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; width: 24px; text-align: center; }
+.grade-range { font-family: 'DM Mono', monospace; color: var(--text3); flex: 1; }
+.grade-desc { color: var(--text2); }
+.grade-bar-mini { width: 60px; }
+.grade-bar-mini-track { height: 3px; background: var(--border); border-radius: 100px; overflow: hidden; }
+.grade-bar-mini-fill { height: 100%; border-radius: 100px; }
+.btn-reset {
+  display: block; width: 100%; margin-top: 1rem; padding: 12px;
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: var(--rsm); color: var(--text3); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-reset:hover { border-color: var(--border2); color: var(--text); background: var(--bg4); }
+
+/* ── RIWAYAT ── */
+.riwayat-section { margin-top: 2rem; }
+.riwayat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.riwayat-header .section-label { margin-bottom: 0; }
+.btn-clear-history {
+  font-size: 11px; color: var(--red); background: none; border: none; cursor: pointer;
+  font-family: 'DM Mono', monospace; opacity: 0.7;
+}
+.btn-clear-history:hover { opacity: 1; }
+.riwayat-empty { text-align: center; padding: 1.5rem; color: var(--text3); font-size: 13px; background: var(--bg3); border-radius: var(--radius); border: 1px dashed var(--border2); }
+.riwayat-list { display: flex; flex-direction: column; gap: 8px; }
+.riwayat-item {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--rsm); padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+  transition: background 0.2s;
+}
+.riwayat-item:hover { background: var(--bg4); }
+.riwayat-grade { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 700; border: 1.5px solid; flex-shrink: 0; }
+.riwayat-info { flex: 1; }
+.riwayat-nilai { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; color: var(--text); }
+.riwayat-detail { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.riwayat-time { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; flex-shrink: 0; }
+
+/* ── PROFILE MODAL ── */
+.profile-avatar-big {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(232,184,75,0.15);
+  border: 2px solid var(--gold3);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700;
+  color: var(--gold); margin: 0 auto 12px;
+}
+.profile-name { text-align: center; font-size: 18px; font-weight: 500; color: var(--text); }
+.profile-role { text-align: center; font-size: 13px; color: var(--text3); margin-top: 4px; margin-bottom: 1.25rem; }
+.profile-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.profile-stat { background: var(--bg4); border-radius: var(--rsm); padding: 12px; text-align: center; }
+.profile-stat .val { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; color: var(--text); }
+.profile-stat .lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── PRIVACY MODAL ── */
+.privacy-section { margin-bottom: 16px; }
+.privacy-section h3 { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+.privacy-section p { font-size: 13px; color: var(--text3); line-height: 1.6; }
+
+footer { text-align: center; margin-top: 3rem; font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; opacity: 0.6; }
+
+@keyframes fadeDown { from { opacity:0; transform: translateY(-16px); } to { opacity:1; transform: translateY(0); } }
+@keyframes fadeUp   { from { opacity:0; transform: translateY(16px);  } to { opacity:1; transform: translateY(0); } }
+
+@media (max-width: 480px) {
+  .nilai-grid, .bobot-grid, .bobot-bars { grid-template-columns: 1fr; }
+  .result-hero { flex-direction: column; align-items: flex-start; }
+  .nilai-besar { font-size: 40px; }
+  .grade-bar-mini, .br-formula { display: none; }
+  .drawer { width: 260px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN PAGE ══════════════════════════════════════════ -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon-wrap">&#128218;</div>
+      <h2>Selamat Datang</h2>
+      <p>Masuk untuk menyimpan riwayat nilai Anda</p>
+    </div>
+    <div class="login-error" id="loginError">Username atau password salah.</div>
+    <div class="login-hint">&#128273; Contoh: username <strong>user</strong> / password <strong>12345</strong></div>
+    <div class="login-field">
+      <label>Username</label>
+      <input class="login-input" type="text" id="loginUser" placeholder="Masukkan username" autocomplete="off" />
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input class="login-input" type="password" id="loginPass" placeholder="Masukkan password" />
+    </div>
+    <button class="btn-login" onclick="doLogin()">Masuk &rarr;</button>
+    <button class="skip-link" onclick="skipLogin()">Lanjut tanpa login</button>
+  </div>
+</div>
+
+<!-- ══ FLOATING MATH SYMBOLS ════════════════════════════════ -->
+<div class="math-bg" id="mathBg"></div>
+
+<!-- ══ TOPBAR ════════════════════════════════════════════════ -->
+<div class="topbar">
+  <div class="topbar-brand">&#8730;<span> Kalkulator Nilai</span></div>
+  <div class="topbar-right">
+    <div class="user-pill" id="userPill">
+      <div class="user-avatar" id="userAvatarSmall">U</div>
+      <span id="userNameSmall">User</span>
+    </div>
+    <button class="btn-settings" onclick="openDrawer()" title="Pengaturan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ══ SETTINGS DRAWER ════════════════════════════════════════ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Pengaturan
+    </div>
+    <button class="btn-close-drawer" onclick="closeDrawer()">&#10005;</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section-title">Akun</div>
+    <button class="drawer-item" onclick="openModal('profileModal');closeDrawer()">
+      <div class="drawer-item-icon gold">&#128100;</div>
+      <div class="drawer-item-text"><strong>Profil</strong><span id="drawerProfileSub">Belum login</span></div>
+      <span class="drawer-item-arrow">&#8250;</span>
+    </button>
+    <button class="drawer-item" id="drawerLoginBtn" onclick="handleLoginDrawer()">
+      <div class="drawer-item-icon green">&#128273;</div>
+      <div class="drawer-item-text"><strong id="drawerLoginLabel">Login</strong><span id="drawerLoginSub">Simpan riwayat perhitungan</span></div>
+      <span class="drawer-item-arrow">&#8250;</span>
+    </button>
+    <div class="drawer-divider"></div>
+    <div class="drawer-section-title">Tampilan</div>
+    <div class="theme-toggle" onclick="toggleTheme()">
+      <div class="drawer-item-icon blue" style="margin-right:0">&#9728;</div>
+      <div class="drawer-item-text" style="margin-left:12px"><strong>Tema Terang</strong><span id="themeSubLabel">Saat ini: Gelap</span></div>
+      <div class="toggle-switch" id="themeSwitch"><div class="toggle-knob"></div></div>
+    </div>
+    <div class="drawer-divider"></div>
+    <div class="drawer-section-title">Lainnya</div>
+    <button class="drawer-item" onclick="openModal('privacyModal');closeDrawer()">
+      <div class="drawer-item-icon blue">&#128274;</div>
+      <div class="drawer-item-text"><strong>Privasi &amp; Ketentuan</strong><span>Kebijakan penggunaan data</span></div>
+      <span class="drawer-item-arrow">&#8250;</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══ PROFILE MODAL ════════════════════════════════════════ -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Profil</h2>
+      <button class="btn-close-drawer" onclick="closeModal('profileModal')">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="profile-avatar-big" id="profileAvatarBig">?</div>
+      <div class="profile-name" id="profileName">Tamu</div>
+      <div class="profile-role" id="profileRole">Belum login</div>
+      <div class="profile-stat-grid">
+        <div class="profile-stat">
+          <div class="val" id="statJumlah">0</div>
+          <div class="lbl">Total Perhitungan</div>
+        </div>
+        <div class="profile-stat">
+          <div class="val" id="statRataRata">&mdash;</div>
+          <div class="lbl">Rata-rata Nilai</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRIVACY MODAL ════════════════════════════════════════ -->
+<div class="modal-overlay" id="privacyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Privasi &amp; Ketentuan</h2>
+      <button class="btn-close-drawer" onclick="closeModal('privacyModal')">&#10005;</button>
+    </div>
+    <div class="modal-body" style="max-height:60vh;overflow-y:auto;">
+      <div class="privacy-section">
+        <h3>&#128274; Kebijakan Privasi</h3>
+        <p>Data nilai yang Anda masukkan hanya disimpan secara lokal di perangkat Anda dan tidak dikirim ke server manapun. Riwayat perhitungan hanya tersedia untuk akun yang sedang login.</p>
+      </div>
+      <div class="privacy-section">
+        <h3>&#128203; Ketentuan Penggunaan</h3>
+        <p>Aplikasi ini dibuat untuk keperluan akademis oleh Kelompok 5. Dilarang menyalahgunakan data yang tersimpan. Hasil perhitungan bersifat referensi dan dapat berbeda dengan sistem penilaian resmi sekolah.</p>
+      </div>
+      <div class="privacy-section">
+        <h3>&#128190; Penyimpanan Data</h3>
+        <p>Riwayat perhitungan disimpan di <em>localStorage</em> browser Anda. Data akan hilang jika Anda menghapus cache browser atau menggunakan mode Incognito.</p>
+      </div>
+      <div class="privacy-section">
+        <h3>&#128222; Kontak</h3>
+        <p>Untuk pertanyaan seputar aplikasi ini, hubungi Kelompok 5 melalui guru pengampu mata pelajaran Matematika.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-reset" onclick="closeModal('privacyModal')" style="margin-top:0">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN PAGE ════════════════════════════════════════════ -->
+<div id="mainPage">
+  <div class="page">
+    <header>
+      <div class="badge">KELOMPOK 5 &middot; MATEMATIKA</div>
+      <h1>Kalkulator<br><span>Nilai Akhir</span></h1>
+      <p>Hitung nilai akhir siswa berdasarkan Tugas, UTS, dan UAS</p>
+    </header>
+
+    <div class="formula-strip">
+      NA = (Tugas &times; Bobot) + (UTS &times; Bobot) + (UAS &times; Bobot)
+      <span>Masukkan nilai dan bobot masing-masing komponen, lalu klik Hitung</span>
+    </div>
+
+    <div class="input-section">
+      <div class="section-label">&#9312; Nilai Komponen</div>
+      <div class="nilai-grid">
+        <div class="nilai-card">
+          <span class="icon">&#128221;</span>
+          <label>Tugas</label>
+          <input type="number" id="tugas" min="0" max="100" placeholder="0" />
+          <div class="hint">Rentang: 0 &ndash; 100</div>
+        </div>
+        <div class="nilai-card">
+          <span class="icon">&#128203;</span>
+          <label>UTS</label>
+          <input type="number" id="uts" min="0" max="100" placeholder="0" />
+          <div class="hint">Rentang: 0 &ndash; 100</div>
+        </div>
+        <div class="nilai-card">
+          <span class="icon">&#128202;</span>
+          <label>UAS</label>
+          <input type="number" id="uas" min="0" max="100" placeholder="0" />
+          <div class="hint">Rentang: 0 &ndash; 100</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bobot-section">
+      <div class="bobot-header">
+        <div class="section-label">&#9313; Bobot (%)</div>
+        <div class="bobot-total-pill ok" id="bobotPill">Total: 100%</div>
+      </div>
+      <div class="bobot-grid">
+        <div class="bobot-item">
+          <label>Bobot Tugas</label>
+          <div class="bobot-bar-wrap"><input class="bobot-input" type="number" id="bt" min="0" max="100" value="30" /><span class="bobot-unit">%</span></div>
+        </div>
+        <div class="bobot-item">
+          <label>Bobot UTS</label>
+          <div class="bobot-bar-wrap"><input class="bobot-input" type="number" id="bu" min="0" max="100" value="30" /><span class="bobot-unit">%</span></div>
+        </div>
+        <div class="bobot-item">
+          <label>Bobot UAS</label>
+          <div class="bobot-bar-wrap"><input class="bobot-input" type="number" id="ba" min="0" max="100" value="40" /><span class="bobot-unit">%</span></div>
+        </div>
+      </div>
+      <div class="bobot-bars">
+        <div class="bobot-bar-track"><div class="bobot-bar-fill" id="bar-tugas" style="width:30%"></div></div>
+        <div class="bobot-bar-track"><div class="bobot-bar-fill" id="bar-uts" style="width:30%"></div></div>
+        <div class="bobot-bar-track"><div class="bobot-bar-fill" id="bar-uas" style="width:40%"></div></div>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox"><span>&#9888;</span><span id="errorMsg"></span></div>
+
+    <div class="btn-wrap">
+      <button class="btn-hitung" onclick="hitung()">
+        <div class="btn-inner"><span>Hitung Nilai Akhir</span><span>&rarr;</span></div>
+      </button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-hero">
+        <div class="grade-circle" id="gradeCircle">A</div>
+        <div class="result-hero-info">
+          <div class="label-sm">Nilai Akhir</div>
+          <div class="nilai-besar" id="nilaiAngka">&mdash;</div>
+          <div class="predikat" id="predikat">&mdash;</div>
+        </div>
+      </div>
+      <div class="breakdown">
+        <div class="section-label">Rincian Perhitungan</div>
+        <div class="br-row">
+          <div class="br-left"><div class="br-dot" style="background:#e8b84b"></div><span class="br-label">Tugas</span></div>
+          <span class="br-formula" id="brTugas">&mdash;</span><span class="br-val" id="brTugasVal">&mdash;</span>
+        </div>
+        <div class="br-row">
+          <div class="br-left"><div class="br-dot" style="background:#5b9bd5"></div><span class="br-label">UTS</span></div>
+          <span class="br-formula" id="brUts">&mdash;</span><span class="br-val" id="brUtsVal">&mdash;</span>
+        </div>
+        <div class="br-row">
+          <div class="br-left"><div class="br-dot" style="background:#3ecf8e"></div><span class="br-label">UAS</span></div>
+          <span class="br-formula" id="brUas">&mdash;</span><span class="br-val" id="brUasVal">&mdash;</span>
+        </div>
+      </div>
+      <div class="grade-table-wrap">
+        <div class="section-label">Tabel Grade</div>
+        <div class="grade-rows" id="gradeRows"></div>
+      </div>
+      <div style="padding: 0 2rem 1.5rem;">
+        <button class="btn-reset" onclick="resetForm()">&#8634; Hitung Ulang</button>
+      </div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div class="riwayat-section" id="riwayatSection" style="display:none">
+      <div class="riwayat-header">
+        <div class="section-label">&#128338; Riwayat Perhitungan</div>
+        <button class="btn-clear-history" onclick="clearHistory()">Hapus semua</button>
+      </div>
+      <div id="riwayatList"></div>
+    </div>
+
+    <footer>Kalkulator Nilai Akhir &middot; Kelompok 5 &middot; 2024</footer>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+var currentUser = null;
+var isLight = false;
+
+var GRADES = [
+  { min:85, max:100, letter:'A', desc:'Sangat Baik', color:'#3ecf8e', bar:100 },
+  { min:75, max:84,  letter:'B', desc:'Baik',        color:'#5b9bd5', bar:84  },
+  { min:65, max:74,  letter:'C', desc:'Cukup',       color:'#e8b84b', bar:65  },
+  { min:50, max:64,  letter:'D', desc:'Kurang',      color:'#e07a3e', bar:50  },
+  { min:0,  max:49,  letter:'E', desc:'Tidak Lulus', color:'#e05c5c', bar:30  },
+];
+var USERS = { 'user': '12345' };
+
+function getGrade(n) { return GRADES.find(function(g){ return n>=g.min&&n<=g.max; })||GRADES[4]; }
+
+// ── FLOATING SYMBOLS ──
+var symbols=['\u2211','\u222B','\u03C0','\u221A','\u221E','\u0394','\u2265','\u2264','\u00F7','\u03B1','\u03B2','\u03B8','\u03BB','\u2202','\u03BC'];
+var bg=document.getElementById('mathBg');
+function spawnSym(){
+  var el=document.createElement('div'); el.className='math-sym';
+  el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+  el.style.left=Math.random()*100+'vw'; el.style.top='100vh';
+  el.style.fontSize=(50+Math.random()*80)+'px';
+  el.style.animationDuration=(15+Math.random()*15)+'s';
+  el.style.animationDelay=(Math.random()*3)+'s';
+  bg.appendChild(el); setTimeout(function(){el.remove();},30000);
+}
+for(var i=0;i<8;i++) setTimeout(spawnSym,i*600);
+setInterval(spawnSym,3000);
+
+// ── LOGIN ──
+function doLogin() {
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value;
+  if (USERS[u] && USERS[u]===p) {
+    currentUser = u;
+    document.getElementById('loginPage').classList.add('hidden');
+    onLoginSuccess();
+  } else {
+    document.getElementById('loginError').classList.add('show');
+  }
+}
+function skipLogin() {
+  currentUser = null;
+  document.getElementById('loginPage').classList.add('hidden');
+  updateUserUI();
+}
+document.getElementById('loginPass').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+
+function onLoginSuccess() {
+  updateUserUI();
+  renderRiwayat();
+}
+
+function updateUserUI() {
+  var pill = document.getElementById('userPill');
+  if (currentUser) {
+    pill.classList.add('show');
+    document.getElementById('userAvatarSmall').textContent = currentUser[0].toUpperCase();
+    document.getElementById('userNameSmall').textContent = currentUser;
+    document.getElementById('drawerProfileSub').textContent = '@'+currentUser;
+    document.getElementById('drawerLoginLabel').textContent = 'Logout';
+    document.getElementById('drawerLoginSub').textContent = 'Keluar dari akun ini';
+    document.getElementById('riwayatSection').style.display = 'block';
+    renderRiwayat();
+  } else {
+    pill.classList.remove('show');
+    document.getElementById('drawerProfileSub').textContent = 'Belum login';
+    document.getElementById('drawerLoginLabel').textContent = 'Login';
+    document.getElementById('drawerLoginSub').textContent = 'Simpan riwayat perhitungan';
+    document.getElementById('riwayatSection').style.display = 'none';
+  }
+  updateProfileModal();
+}
+
+function handleLoginDrawer() {
+  closeDrawer();
+  if (currentUser) {
+    currentUser = null;
+    updateUserUI();
+  } else {
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('loginError').classList.remove('show');
+    document.getElementById('loginUser').value='';
+    document.getElementById('loginPass').value='';
+  }
+}
+
+// ── DRAWER ──
+function openDrawer()  { document.getElementById('drawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); }
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
+
+// ── MODALS ──
+function openModal(id)  { document.getElementById(id).classList.add('open'); if(id==='profileModal') updateProfileModal(); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(function(el){
+  el.addEventListener('click',function(e){ if(e.target===el) el.classList.remove('open'); });
+});
+
+// ── PROFILE MODAL ──
+function updateProfileModal() {
+  var history = getHistory();
+  if (currentUser) {
+    document.getElementById('profileAvatarBig').textContent = currentUser[0].toUpperCase();
+    document.getElementById('profileName').textContent = currentUser.charAt(0).toUpperCase()+currentUser.slice(1);
+    document.getElementById('profileRole').textContent = 'Siswa &bull; Login aktif';
+    var jumlah = history.length;
+    document.getElementById('statJumlah').textContent = jumlah;
+    if (jumlah > 0) {
+      var total = history.reduce(function(s,x){ return s+x.nilai; },0);
+      document.getElementById('statRataRata').textContent = (total/jumlah).toFixed(1);
+    } else {
+      document.getElementById('statRataRata').textContent = '\u2014';
+    }
+  } else {
+    document.getElementById('profileAvatarBig').textContent = '?';
+    document.getElementById('profileName').textContent = 'Tamu';
+    document.getElementById('profileRole').textContent = 'Belum login';
+    document.getElementById('statJumlah').textContent = '0';
+    document.getElementById('statRataRata').textContent = '\u2014';
+  }
+}
+
+// ── THEME ──
+function toggleTheme() {
+  isLight = !isLight;
+  document.documentElement.setAttribute('data-theme', isLight ? 'light' : '');
+  document.getElementById('themeSwitch').className = 'toggle-switch' + (isLight ? ' on' : '');
+  document.getElementById('themeSubLabel').textContent = 'Saat ini: ' + (isLight ? 'Terang' : 'Gelap');
+  try { localStorage.setItem('kna_theme', isLight?'light':'dark'); } catch(e){}
+}
+try {
+  var savedTheme = localStorage.getItem('kna_theme');
+  if (savedTheme==='light') { isLight=true; document.documentElement.setAttribute('data-theme','light'); document.getElementById('themeSwitch').className='toggle-switch on'; document.getElementById('themeSubLabel').textContent='Saat ini: Terang'; }
+} catch(e){}
+
+// ── HISTORY ──
+function getHistoryKey() { return currentUser ? 'kna_history_'+currentUser : null; }
+function getHistory() {
+  var key = getHistoryKey();
+  if (!key) return [];
+  try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch(e){ return []; }
+}
+function saveHistory(list) {
+  var key = getHistoryKey();
+  if (!key) return;
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch(e){}
+}
+function addHistory(entry) {
+  var list = getHistory();
+  list.unshift(entry);
+  if (list.length > 20) list = list.slice(0,20);
+  saveHistory(list);
+  renderRiwayat();
+}
+function clearHistory() {
+  saveHistory([]);
+  renderRiwayat();
+}
+function renderRiwayat() {
+  if (!currentUser) return;
+  var list = getHistory();
+  var container = document.getElementById('riwayatList');
+  if (list.length===0) {
+    container.innerHTML='<div class="riwayat-empty">&#128203; Belum ada riwayat perhitungan.<br>Mulai hitung untuk menyimpan hasil.</div>';
+    return;
+  }
+  container.innerHTML = list.map(function(item){
+    var g = getGrade(Math.round(item.nilai));
+    return '<div class="riwayat-item">'
+      +'<div class="riwayat-grade" style="color:'+g.color+';border-color:'+g.color+';background:'+g.color+'18">'+g.letter+'</div>'
+      +'<div class="riwayat-info">'
+      +'<div class="riwayat-nilai">'+item.nilai.toFixed(2)+'</div>'
+      +'<div class="riwayat-detail">Tugas: '+item.tugas+' &bull; UTS: '+item.uts+' &bull; UAS: '+item.uas+'</div>'
+      +'</div>'
+      +'<div class="riwayat-time">'+item.waktu+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+// ── BOBOT ──
+function syncBobot(){
+  var bt=parseFloat(document.getElementById('bt').value)||0;
+  var bu=parseFloat(document.getElementById('bu').value)||0;
+  var ba=parseFloat(document.getElementById('ba').value)||0;
+  var total=bt+bu+ba;
+  var pill=document.getElementById('bobotPill');
+  pill.textContent='Total: '+total+'%';
+  pill.className='bobot-total-pill '+(total===100?'ok':'err');
+  document.getElementById('bar-tugas').style.width=Math.min(bt,100)+'%';
+  document.getElementById('bar-uts').style.width=Math.min(bu,100)+'%';
+  document.getElementById('bar-uas').style.width=Math.min(ba,100)+'%';
+}
+['bt','bu','ba'].forEach(function(id){ document.getElementById(id).addEventListener('input',syncBobot); });
+
+// ── ERROR ──
+function showError(msg){ document.getElementById('errorMsg').textContent=msg; document.getElementById('errorBox').className='error-box show'; document.getElementById('resultCard').className='result-card'; }
+function clearError(){ document.getElementById('errorBox').className='error-box'; }
+
+// ── HITUNG ──
+function hitung(){
+  var t=parseFloat(document.getElementById('tugas').value);
+  var u=parseFloat(document.getElementById('uts').value);
+  var a=parseFloat(document.getElementById('uas').value);
+  var bt=parseFloat(document.getElementById('bt').value)||0;
+  var bu=parseFloat(document.getElementById('bu').value)||0;
+  var ba=parseFloat(document.getElementById('ba').value)||0;
+  if(isNaN(t)||isNaN(u)||isNaN(a)){ showError('Harap isi semua nilai Tugas, UTS, dan UAS terlebih dahulu.'); return; }
+  if(t<0||t>100||u<0||u>100||a<0||a>100){ showError('Semua nilai harus berada di antara 0 dan 100.'); return; }
+  if(bt+bu+ba!==100){ showError('Total bobot harus 100%. Saat ini: '+(bt+bu+ba)+'%.'); return; }
+  clearError();
+  var tVal=t*bt/100, uVal=u*bu/100, aVal=a*ba/100;
+  var na=tVal+uVal+aVal;
+  var naRound=Math.round(na*100)/100;
+  var g=getGrade(Math.round(na));
+  document.getElementById('nilaiAngka').textContent=naRound.toFixed(2);
+  document.getElementById('nilaiAngka').style.color=g.color;
+  document.getElementById('predikat').textContent=g.desc;
+  var circle=document.getElementById('gradeCircle');
+  circle.textContent=g.letter; circle.style.color=g.color; circle.style.borderColor=g.color; circle.style.background=g.color+'18';
+  document.getElementById('brTugas').textContent=t+' \u00D7 '+bt+'%';
+  document.getElementById('brTugasVal').textContent=tVal.toFixed(2);
+  document.getElementById('brUts').textContent=u+' \u00D7 '+bu+'%';
+  document.getElementById('brUtsVal').textContent=uVal.toFixed(2);
+  document.getElementById('brUas').textContent=a+' \u00D7 '+ba+'%';
+  document.getElementById('brUasVal').textContent=aVal.toFixed(2);
+  document.getElementById('gradeRows').innerHTML=GRADES.map(function(gr){
+    return '<div class="grade-row'+(gr.letter===g.letter?' active':'')+'"><span class="grade-letter" style="color:'+gr.color+'">'+gr.letter+'</span><span class="grade-range">'+gr.min+' \u2013 '+gr.max+'</span><span class="grade-desc">'+gr.desc+'</span><div class="grade-bar-mini"><div class="grade-bar-mini-track"><div class="grade-bar-mini-fill" style="width:'+gr.bar+'%;background:'+gr.color+'"></div></div></div></div>';
+  }).join('');
+  document.getElementById('resultCard').className='result-card show';
+  // Save history
+  if (currentUser) {
+    var now=new Date();
+    var jam=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+    addHistory({ nilai:naRound, tugas:t, uts:u, uas:a, waktu:jam });
+  }
+  setTimeout(function(){ document.getElementById('resultCard').scrollIntoView({behavior:'smooth',block:'nearest'}); },50);
+}
+
+function resetForm(){
+  ['tugas','uts','uas'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('bt').value=30; document.getElementById('bu').value=30; document.getElementById('ba').value=40;
+  syncBobot(); clearError();
+  document.getElementById('resultCard').className='result-card';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&document.getElementById('loginPage').classList.contains('hidden')) hitung(); });
+
+// Init
+updateUserUI();
+</script>
+</body>
+</html>
